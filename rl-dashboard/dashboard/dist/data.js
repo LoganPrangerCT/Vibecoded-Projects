@@ -1,0 +1,1 @@
+window.ROCKET_DATA={"schema":1,"generated":"2026-01-01T00:00:00+00:00","ui_version":"template","profile":{"name":"","platform":"Epic Games","key":"player","configured":false},"matches":[],"activity":[],"cloud":{"status":"sign_in","error":null,"synced":null},"errors":[]};

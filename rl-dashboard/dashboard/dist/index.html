@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1018">
+  <meta name="description" content="Rocket League Performance Studio: match history, form, analytics, teammate synergy, and maps.">
+  <title>Rocket League · Performance Studio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="onboarding" class="onboarding-gate" aria-labelledby="onboardTitle">
+  <div class="onboarding-card">
+    <div class="onboard-head">
+      <div class="onboard-logo">RL</div>
+      <div>
+        <span class="eyebrow">EPIC GAMES SIGN-IN · REQUIRED</span>
+        <h1 id="onboardTitle">Connect your Epic account</h1>
+      </div>
+    </div>
+    <p class="onboard-lead">Sign in with Epic Games to load your Rocket League match history, recent teammates, and local replays. Your login stays encrypted locally on this PC.</p>
+
+    <div id="onboardLocalOnly">
+      <ol class="onboard-steps">
+        <li>
+          <strong>1. Close Rocket League first</strong>
+          <p>Make sure <code>RocketLeague.exe</code> is closed before connecting (and that you have launched the game at least once on this PC). Cloud sign-in can displace an active in-game session.</p>
+        </li>
+        <li>
+          <strong>2. Get your Epic authorization code</strong>
+          <p>Open the Epic Games Store first if you need to accept any EULA or privacy prompt, then click <b>Get Epic Authorization Code</b> in the same browser and log in with your Rocket League Epic account.</p>
+          <div class="onboard-links">
+            <a class="button" target="_blank" rel="noopener" href="https://store.epicgames.com/en-US/">Open Epic Games Store ↗</a>
+            <a class="button primary" target="_blank" rel="noopener" href="https://www.epicgames.com/id/login?redirectUrl=https%3A%2F%2Fwww.epicgames.com%2Fid%2Fapi%2Fredirect%3FclientId%3D34a02cf8f4414e29b15921876da36f9a%26responseType%3Dcode">Get Epic Authorization Code ↗</a>
+          </div>
+          <div class="onboard-hint">
+            <span>What you’ll see after logging in:</span>
+            <code>{"redirectUrl": "...", "authorizationCode": "a1b2c3d4e5f6..."}</code>
+            <small>Copy either the <code>authorizationCode</code> value inside the quotes, or copy the entire JSON text on that page.</small>
+          </div>
+        </li>
+        <li>
+          <strong>3. Paste your code &amp; load your stats</strong>
+          <form id="onboardForm" class="onboard-form">
+            <label for="onboardCode">Epic authorization code (or full JSON)</label>
+            <div class="onboard-input-row">
+              <input id="onboardCode" type="password" autocomplete="off" placeholder="Paste authorizationCode or JSON here…" required>
+              <button class="button primary" type="submit">Connect &amp; Load Dashboard</button>
+            </div>
+            <p id="onboardResult" class="auth-status" role="status" aria-live="polite"></p>
+          </form>
+        </li>
+      </ol>
+    </div>
+
+    <div id="onboardOfflineNote" class="onboard-offline" hidden>
+      <div class="onboard-hint">
+        <strong>Local companion server required for Epic sign-in</strong>
+        <p>You are viewing the static HTML file without the local Python server. To sign in with your Epic account and load live stats, run <code>start.cmd</code> (or <code>python -m tools.launch</code>) from the repository folder.</p>
+      </div>
+      <div class="onboard-import">
+        <p>Already exported a dashboard snapshot from another machine?</p>
+        <label class="button primary">Import Snapshot (.json)<input type="file" id="onboardImportFile" accept="application/json,.json" hidden></label>
+        <p id="onboardImportResult" class="auth-status error" role="status"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="shell" hidden>
+  <aside class="sidebar">
+    <a href="#/overview" class="brand"><span class="brand-mark">RL</span><span>ROCKET LEAGUE<small>PERFORMANCE STUDIO</small></span></a>
+    <div class="nav-label">WORKSPACE</div>
+    <nav aria-label="Dashboard sections">
+      <button data-tab="overview" aria-current="page"><span>▦</span>Overview</button>
+      <button data-tab="teammate"><span>⇆</span>With Teammate</button>
+      <button data-tab="compare"><span>⇄</span>Progress</button>
+      <button data-tab="matches"><span>☷</span>Matches <small id="navCount"></small></button>
+      <button data-tab="analytics"><span>▥</span>Analytics</button>
+      <button data-tab="maps"><span>⌖</span>Maps</button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="account-icon">RL</div>
+      <div><b id="sidebarPlayer">Player</b><small>EPIC GAMES · PC</small></div>
+      <span class="dot"></span>
+    </div>
+  </aside>
+  <main>
+    <header class="topbar">
+      <div class="crumb">Rocket League <span>/</span> <b id="breadcrumb">Overview</b></div>
+      <div class="top-actions">
+        <select id="playerSelect" aria-label="Player" hidden></select>
+        <span id="connection" class="connection"><i class="dot"></i>Saved snapshot</span>
+        <button id="export" class="button">Export <span>↓</span></button>
+        <button id="refresh" class="button primary">↻ <span>Refresh</span></button>
+      </div>
+    </header>
+    <div class="content">
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow">ROCKET LEAGUE / PERFORMANCE STUDIO</div>
+          <h1 id="pageTitle">YOUR GAME. IN FOCUS.</h1>
+          <p id="pageSubtitle"></p>
+        </div>
+      </div>
+      <div id="coverage" class="coverage"></div>
+      <div id="cloudBanner" class="cloud-banner" role="status"></div>
+      <div id="freshness" role="status"></div>
+      <div id="hero"></div>
+      <article id="profileNote" class="card note" hidden></article>
+      <div id="duoHeading" class="rv-titlebar" hidden></div>
+      <div id="globalFilters" class="global-filters">
+        <div class="segments" aria-label="Match scope">
+          <button data-scope="all" aria-pressed="true">All matches</button>
+          <button data-scope="Ranked" aria-pressed="false">Ranked</button>
+          <button data-scope="Private" aria-pressed="false">Private</button>
+        </div>
+        <div id="duoFilters" hidden>
+          <div class="rv-matchup-controls">
+            <label>Matchup <select id="relation" aria-label="Shared match relationship">
+              <option value="together">As teammates</option>
+              <option value="against">Head to head</option>
+              <option value="all">All shared games</option>
+            </select></label>
+            <label>Sample <select id="compareLimit" aria-label="Comparison sample size">
+              <option value="0">All selected games</option>
+              <option value="5">Last 5 games</option>
+              <option value="10">Last 10 games</option>
+              <option value="20">Last 20 games</option>
+            </select></label>
+          </div>
+        </div>
+        <div class="filter-right">
+          <label>Period <select id="period">
+            <option value="all">All archived games</option>
+            <option value="today">Today</option>
+            <option value="yesterday">Yesterday</option>
+            <option value="week">This week</option>
+            <option value="month">This month</option>
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="90">Last 90 days</option>
+            <option value="365">Last year</option>
+            <option value="custom">Custom dates</option>
+          </select></label>
+          <span id="filterCount"></span>
+        </div>
+      </div>
+      <div id="datePanel" class="date-panel" hidden>
+        <div class="date-inputs">
+          <label>From<input type="date" id="rangefrom" aria-label="From date"></label>
+          <span class="date-arrow">&rarr;</span>
+          <label>Through<input type="date" id="rangeto" aria-label="Through date"></label>
+          <button class="text-button" id="clearDates">Reset dates</button>
+          <span id="rangeError" role="status"></span>
+        </div>
+        <div id="archiveTimeline"></div>
+      </div>
+      <div id="timelineSummary" class="timeline-summary"></div>
+
+      <section id="overview">
+        <div id="kpis" class="kpis"></div>
+        <div class="overview-grid">
+          <article class="card performance">
+            <div class="card-heading">
+              <div><span class="eyebrow"></span><h2>Match trend</h2><p id="chartScope"></p></div>
+              <select id="metric" aria-label="Chart metric">
+                <option value="score">Score</option>
+                <option value="goals">Goals</option>
+                <option value="saves">Saves</option>
+                <option value="shots">Shots</option>
+              </select>
+            </div>
+            <div id="chart" class="chart"></div>
+            <div class="chart-foot">
+              <span>OLDEST → NEWEST</span>
+              <div class="legend"><span><i></i>Win</span><span><i class="loss"></i>Loss / draw</span><span><i class="trend"></i>5-game average</span></div>
+            </div>
+          </article>
+          <article class="card form-card">
+            <span class="eyebrow"></span>
+            <h2>Recent form</h2>
+            <div id="form"></div>
+          </article>
+        </div>
+        <div class="section-heading">
+          <div><span class="eyebrow">THE LATEST</span><h2>Latest matches</h2></div>
+          <button data-go="matches" class="text-button">All matches →</button>
+        </div>
+        <div id="latest" class="match-list"></div>
+      </section>
+
+      <section id="compare" hidden>
+        <article class="card">
+          <div class="card-heading">
+            <div><span class="eyebrow">MEASURE THE CHANGE</span><h2>Recent vs previous</h2></div>
+            <label>Games per set <input id="compareN" type="number" value="7" min="1" max="100"></label>
+          </div>
+          <div id="comparison"></div>
+        </article>
+      </section>
+
+      <section id="teammate" hidden><div id="rivalryReport"></div></section>
+
+      <section id="matches" hidden>
+        <div class="match-filters">
+          <input id="search" type="search" placeholder="Search map, player, or match…" aria-label="Search matches">
+          <select id="result" aria-label="Match result"><option value="">All results</option><option>Win</option><option>Loss</option><option>Draw</option></select>
+          <select id="sort" aria-label="Sort matches"><option value="date">Newest first</option><option value="score">Highest score</option><option value="goals">Most goals</option><option value="saves">Most saves</option></select>
+          <button id="reset" class="button">Reset</button>
+        </div>
+        <p id="matchCount" class="muted"></p>
+        <div id="matchList" class="match-list"></div>
+      </section>
+
+      <section id="analytics" hidden><div id="insights"></div></section>
+
+      <section id="maps" hidden>
+        <div class="section-heading"><div><h2>Maps</h2></div></div>
+        <div id="arenaGrid" class="arena-grid"></div>
+      </section>
+
+      <footer>
+        <span id="updated"></span>
+        <span>ROCKET LEAGUE PERFORMANCE STUDIO <i>↗</i> Not affiliated with Epic Games or Psyonix</span>
+      </footer>
+    </div>
+  </main>
+</div>
+
+<dialog id="matchDialog" aria-labelledby="dialogTitle">
+  <button id="closeDialog" class="close" aria-label="Close match details">×</button>
+  <div id="dialogContent"></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="data.js"></script>
+<script src="stats.js"></script>
+<script src="teammates.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
